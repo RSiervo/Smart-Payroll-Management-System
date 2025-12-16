@@ -42,6 +42,12 @@ export const EmployeeAttendance: React.FC<EmployeeAttendanceProps> = ({ logs, cu
     return `${hour12}:${m} ${ampm}`;
   };
 
+  // Helper for MM-DD-YYYY Date format
+  const formatDate = (dateStr: string) => {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+  };
+
   return (
      <div className="space-y-6 animate-in fade-in duration-500">
         <div className="flex flex-col md:flex-row justify-between items-end md:items-center gap-4">
@@ -115,7 +121,7 @@ export const EmployeeAttendance: React.FC<EmployeeAttendanceProps> = ({ logs, cu
                             filteredLogs.map(log => (
                                 <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                                     <td className="px-6 py-4 font-medium text-slate-800 dark:text-white">
-                                        {new Date(log.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                                        {formatDate(log.date)}
                                     </td>
                                     <td className="px-6 py-4 text-emerald-600 dark:text-emerald-400 font-medium">
                                         {formatTime(log.timeIn)}

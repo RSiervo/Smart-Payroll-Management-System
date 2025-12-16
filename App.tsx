@@ -2,10 +2,12 @@
 import React, { useState, useEffect } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { AdminDashboard } from './views/AdminDashboard';
-import { EmployeeDashboard } from './views/EmployeeDashboard'; 
+import { EmployeeDashboard } from './views/EmployeeDashboard';
+import { ManagerDashboard } from './views/ManagerDashboard'; 
 import { EmployeeProfile } from './views/EmployeeProfile'; 
 import { EmployeePayslips } from './views/EmployeePayslips';
 import { EmployeeApplications } from './views/EmployeeApplications';
+import { EmployeeRequests } from './views/EmployeeRequests'; // Import new component
 import { EmployeeForms } from './views/EmployeeForms'; 
 import { RequestApprovals } from './views/RequestApprovals'; 
 import { PayrollProcessing } from './views/PayrollProcessing';
@@ -14,12 +16,12 @@ import { EmployeeManagement } from './views/EmployeeManagement';
 import { TimeAttendance } from './views/TimeAttendance'; 
 import { EmployeeAttendance } from './views/EmployeeAttendance'; 
 import { Login } from './views/Login';
-import { Role, Employee, ApplicationRequest, RequestType, RequestStatus, PayrollRecord, Notification, PayrollConfig, AttendanceLog, AttendanceConfig } from './types';
-import { MOCK_EMPLOYEES, MOCK_REQUESTS, MOCK_PAYROLL_HISTORY, MOCK_ATTENDANCE } from './constants';
+import { Role, Employee, ApplicationRequest, RequestType, RequestStatus, PayrollRecord, Notification, PayrollConfig, AttendanceLog, AttendanceConfig, Announcement } from './types';
+import { MOCK_EMPLOYEES, MOCK_REQUESTS, MOCK_PAYROLL_HISTORY, MOCK_ATTENDANCE, MOCK_ANNOUNCEMENTS } from './constants';
 import { 
   Clock, Sparkles, FilePlus, ChevronDown, Settings, Lock, Smartphone, Shield, LayoutDashboard,
   Calendar, Briefcase, Timer, FileText, FileCheck, Home, ShieldAlert, Bell, X, Check, CreditCard, Save,
-  Activity, Globe, Key, QrCode, LogOut, UserCircle, CheckCircle, AlertCircle
+  Activity, Globe, Key, QrCode, LogOut, UserCircle, CheckCircle, AlertCircle, Menu
 } from 'lucide-react';
 
 const App: React.FC = () => {
@@ -28,6 +30,7 @@ const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<Employee | null>(null);
   const [activeView, setActiveView] = useState<string>('dashboard');
   const [isAiOpen, setIsAiOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
   // Global Toast State
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -54,6 +57,9 @@ const App: React.FC = () => {
       lateThreshold: "08:05",
       earlyOutThreshold: "16:50"
   });
+
+  // Announcements State
+  const [announcements, setAnnouncements] = useState<Announcement[]>(MOCK_ANNOUNCEMENTS);
 
   // Payroll Config Modal State
   const [isPayrollModalOpen, setIsPayrollModalOpen] = useState(false);
@@ -105,13 +111,8 @@ const App: React.FC = () => {
     { id: 'app-csto', label: 'Calamity Safety Off', icon: ShieldAlert },
   ];
 
-  // Dark Mode State
-  const [darkMode, setDarkMode] = useState(() => {
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return true;
-    }
-    return false;
-  });
+  // Dark Mode State - Default to true
+  const [darkMode, setDarkMode] = useState(true);
 
   useEffect(() => {
     if (darkMode) {
@@ -139,6 +140,7 @@ const App: React.FC = () => {
   const handleLogin = (user: Employee) => {
     setCurrentUser(user);
     setIsAuthenticated(true);
+    // Manager or Employee goes to portal-dashboard, Admin goes to dashboard
     setActiveView(user.role === Role.ADMIN ? 'dashboard' : 'portal-dashboard');
     addSecurityLog('Login Success');
     showToast(`Welcome back, ${user.firstName}!`, 'success');
@@ -152,6 +154,7 @@ const App: React.FC = () => {
     setIsAppMenuOpen(false);
     setIsSettingsMenuOpen(false);
     setIsNotificationsOpen(false);
+    setIsSidebarOpen(false);
   };
 
   // Clock In/Out Handlers
@@ -174,7 +177,7 @@ const App: React.FC = () => {
         timeIn: timeStr,
         timeOut: null,
         status: status,
-        verified: true
+        verified: false
     };
 
     setAttendanceLogs(prev => [newLog, ...prev]);
@@ -222,9 +225,73 @@ const App: React.FC = () => {
   };
 
   const handleRequestStatusUpdate = (id: string, status: RequestStatus, comment?: string) => {
-    setRequests(prev => prev.map(req => 
-        req.id === id ? { ...req, status, adminComment: comment } : req
-    ));
+    setRequests(prev => prev.map(req => {
+        if (req.id === id) {
+            return {
+                ...req,
+                status,
+                adminComment: comment,
+                approvedBy: status === RequestStatus.APPROVED && currentUser 
+                    ? `${currentUser.firstName} ${currentUser.lastName}` 
+                    : undefined
+            };
+        }
+        return req;
+    }));
+
+    // Send notification to the employee
+    const request = requests.find(r => r.id === id);
+    if (request && currentUser) {
+        const notif: Notification = {
+            id: `NOTIF-${Date.now()}`,
+            userId: request.employeeId,
+            title: `Request ${status}`,
+            message: `Your ${request.type} request dated ${request.dateFiled} has been ${status.toLowerCase()} by ${currentUser.firstName} ${currentUser.lastName}.`,
+            type: status === RequestStatus.APPROVED ? 'success' : 'error',
+            isRead: false,
+            timestamp: new Date()
+        };
+        handleAddNotifications([notif]);
+    }
+  };
+
+  // Manager Specific: Verify Attendance
+  const handleAttendanceVerification = (logId: string) => {
+      if(!currentUser) return;
+      
+      setAttendanceLogs(prev => prev.map(log => {
+          if(log.id === logId) {
+              return { ...log, verified: true, approvedBy: `${currentUser.firstName} ${currentUser.lastName}` };
+          }
+          return log;
+      }));
+
+      // Notify Employee
+      const log = attendanceLogs.find(l => l.id === logId);
+      if(log) {
+          const notif: Notification = {
+              id: `NOTIF-VERIFY-${Date.now()}`,
+              userId: log.employeeId,
+              title: 'Attendance Verified',
+              message: `Your attendance log for ${log.date} has been verified by ${currentUser.firstName} ${currentUser.lastName}.`,
+              type: 'success',
+              isRead: false,
+              timestamp: new Date()
+          };
+          handleAddNotifications([notif]);
+          showToast('Attendance log verified successfully.', 'success');
+      }
+  };
+
+  // Announcement Handlers
+  const handleAddAnnouncement = (announcement: Announcement) => {
+      setAnnouncements(prev => [announcement, ...prev]);
+      showToast('Announcement posted successfully.', 'success');
+  };
+
+  const handleDeleteAnnouncement = (id: string) => {
+      setAnnouncements(prev => prev.filter(a => a.id !== id));
+      showToast('Announcement removed.', 'info');
   };
 
   // Avatar Update Handler
@@ -346,6 +413,7 @@ const App: React.FC = () => {
     if (!currentUser) return null;
 
     if (currentUser.role === Role.EMPLOYEE || currentUser.role === Role.MANAGER) {
+      // Common Application Views
       if (activeView.startsWith('app-')) {
           const type = getRequestTypeFromView(activeView);
           return (
@@ -364,13 +432,35 @@ const App: React.FC = () => {
           const todaysLog = attendanceLogs.find(l => l.employeeId === currentUser.id && l.date === today);
           const myLogs = attendanceLogs.filter(l => l.employeeId === currentUser.id);
           
+          if (currentUser.role === Role.MANAGER) {
+              return <ManagerDashboard 
+                  currentUser={currentUser}
+                  allEmployees={employees}
+                  requests={requests}
+                  attendanceLogs={attendanceLogs}
+                  todayLog={todaysLog}
+                  onClockIn={handleClockIn}
+                  onClockOut={handleClockOut}
+                  onUpdateRequestStatus={handleRequestStatusUpdate}
+                  onVerifyAttendance={handleAttendanceVerification}
+                  announcements={announcements}
+              />
+          }
+
           return <EmployeeDashboard 
                     employee={currentUser} 
+                    allEmployees={employees}
                     todayLog={todaysLog}
                     logs={myLogs}
                     onClockIn={handleClockIn}
                     onClockOut={handleClockOut}
                     onNavigate={setActiveView}
+                    announcements={announcements}
+                 />;
+        case 'portal-requests':
+          return <EmployeeRequests 
+                    currentUser={currentUser}
+                    requests={requests}
                  />;
         case 'portal-payslips':
           return <EmployeePayslips payrollHistory={payrollHistory} currentUser={currentUser} />;
@@ -379,18 +469,39 @@ const App: React.FC = () => {
         case 'portal-forms':
            return <EmployeeForms showToast={showToast} />;
         default:
-           return <EmployeeDashboard 
+           // Fallback to dashboard logic
+           return currentUser.role === Role.MANAGER 
+             ? <ManagerDashboard 
+                  currentUser={currentUser}
+                  allEmployees={employees}
+                  requests={requests}
+                  attendanceLogs={attendanceLogs}
+                  todayLog={attendanceLogs.find(l => l.employeeId === currentUser.id && l.date === new Date().toISOString().split('T')[0])}
+                  onClockIn={handleClockIn}
+                  onClockOut={handleClockOut}
+                  onUpdateRequestStatus={handleRequestStatusUpdate}
+                  onVerifyAttendance={handleAttendanceVerification}
+                  announcements={announcements}
+               />
+             : <EmployeeDashboard 
                     employee={currentUser} 
+                    allEmployees={employees}
                     logs={attendanceLogs.filter(l => l.employeeId === currentUser.id)} 
                     onClockIn={handleClockIn} 
                     onClockOut={handleClockOut}
                     onNavigate={setActiveView}
+                    announcements={announcements}
                   />;
       }
     } else {
       switch (activeView) {
         case 'dashboard':
-          return <AdminDashboard />;
+          return <AdminDashboard 
+            announcements={announcements}
+            onAddAnnouncement={handleAddAnnouncement}
+            onDeleteAnnouncement={handleDeleteAnnouncement}
+            currentUser={currentUser}
+          />;
         case 'approvals':
           return <RequestApprovals 
             requests={requests} 
@@ -427,7 +538,12 @@ const App: React.FC = () => {
                  </div>
              )
         default:
-          return <AdminDashboard />;
+          return <AdminDashboard 
+            announcements={announcements}
+            onAddAnnouncement={handleAddAnnouncement}
+            onDeleteAnnouncement={handleDeleteAnnouncement}
+            currentUser={currentUser}
+          />;
       }
     }
   };
@@ -471,12 +587,23 @@ const App: React.FC = () => {
         darkMode={darkMode}
         toggleTheme={toggleTheme}
         pendingRequestsCount={pendingCount}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
       />
       
-      <main className="flex-1 ml-64 overflow-y-auto h-screen relative">
+      <main className="flex-1 ml-0 md:ml-64 overflow-y-auto h-screen relative transition-all duration-300 ease-in-out">
         {/* Minimalist Sticky Header */}
-        <header className="sticky top-0 z-40 flex justify-end items-center px-8 py-4 bg-transparent pointer-events-none">
-            <div className="flex items-center gap-4 pointer-events-auto">
+        <header className="sticky top-0 z-40 flex justify-between md:justify-end items-center px-4 md:px-8 py-4 bg-transparent pointer-events-none">
+            
+            {/* Mobile Menu Button */}
+            <button 
+                onClick={() => setIsSidebarOpen(true)}
+                className="pointer-events-auto md:hidden p-2 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-full shadow-sm text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+            >
+                <Menu size={24} />
+            </button>
+
+            <div className="flex items-center gap-2 md:gap-4 pointer-events-auto">
                 
                 {/* Applications Dropdown (Employees only) */}
                 {(currentUser.role === Role.EMPLOYEE || currentUser.role === Role.MANAGER) && (
@@ -486,7 +613,7 @@ const App: React.FC = () => {
                             className="flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition-colors px-3 py-2 rounded-full bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border border-transparent hover:border-slate-200 dark:hover:border-slate-700 shadow-sm"
                         >
                             <FilePlus size={18} className="text-emerald-500" />
-                            <span>Applications</span>
+                            <span className="hidden sm:inline">Applications</span>
                             <ChevronDown size={16} className={`transition-transform duration-200 ${isAppMenuOpen ? 'rotate-180' : ''}`}/>
                         </button>
 
@@ -556,7 +683,7 @@ const App: React.FC = () => {
                                                         {notif.message}
                                                     </p>
                                                     <p className="text-[10px] text-slate-400 mt-2">
-                                                        {notif.timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                                                        {notif.timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', hour12: true})}
                                                     </p>
                                                 </div>
                                             </div>
@@ -627,7 +754,7 @@ const App: React.FC = () => {
                 {/* User Profile (Clickable) */}
                 <button 
                     onClick={() => setIsProfileModalOpen(true)}
-                    className="flex items-center gap-3 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm pl-4 pr-1 py-1 rounded-full shadow-sm hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                    className="flex items-center gap-3 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm pl-1 sm:pl-4 pr-1 py-1 rounded-full shadow-sm hover:bg-white dark:hover:bg-slate-700 transition-colors"
                 >
                     <div className="text-right hidden md:block">
                         <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{currentUser.firstName} {currentUser.lastName}</p>
@@ -643,7 +770,7 @@ const App: React.FC = () => {
         </header>
 
         {/* Content Area */}
-        <div className="px-8 pb-20 animate-in fade-in duration-500">
+        <div className="px-4 md:px-8 pb-20 animate-in fade-in duration-500">
             {renderContent()}
         </div>
 
@@ -653,7 +780,7 @@ const App: React.FC = () => {
            className="fixed bottom-6 right-6 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-5 py-4 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 z-30 flex items-center gap-2 group animate-bounce-slow"
         >
            <Sparkles className="w-6 h-6 animate-pulse" />
-           <span className="font-bold tracking-wide pr-1">AFPMB AI</span>
+           <span className="font-bold tracking-wide pr-1 hidden sm:inline">AFPMB AI</span>
         </button>
 
         {/* AI Drawer (Overlay) */}

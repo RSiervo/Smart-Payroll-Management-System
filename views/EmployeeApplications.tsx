@@ -47,6 +47,23 @@ export const EmployeeApplications: React.FC<EmployeeApplicationsProps> = ({
 
   const myRequests = requests.filter(r => r.employeeId === employee.id && r.type === requestType);
 
+  // Helper for 12-hour format display
+  const formatTime = (timeStr: string | undefined) => {
+      if (!timeStr) return '';
+      const [h, m] = timeStr.split(':');
+      const hour = parseInt(h, 10);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const hour12 = hour % 12 || 12;
+      return `${hour12}:${m} ${ampm}`;
+  };
+
+  // Helper for MM-DD-YYYY Date format
+  const formatDate = (dateStr: string | undefined) => {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+  };
+
   // Sync 12h inputs to 24h format for calculation and submission
   useEffect(() => {
     const to24Hour = (h: string, m: string, p: string) => {
@@ -489,19 +506,19 @@ export const EmployeeApplications: React.FC<EmployeeApplicationsProps> = ({
                                     }`}>
                                         {req.status}
                                     </span>
-                                    <span className="text-xs text-slate-400">{req.dateFiled}</span>
+                                    <span className="text-xs text-slate-400">{formatDate(req.dateFiled)}</span>
                                 </div>
                                 <p className="text-sm font-medium text-slate-700 dark:text-slate-200 line-clamp-2">
                                     {req.details.leaveType || req.details.overtimeType || req.details.reason || req.details.purpose}
                                 </p>
                                 {req.details.startTime && req.details.endTime && (
                                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">
-                                        {req.details.startTime} - {req.details.endTime} ({req.details.hours} hrs)
+                                        {formatTime(req.details.startTime)} - {formatTime(req.details.endTime)} ({req.details.hours} hrs)
                                      </p>
                                 )}
                                 {req.details.startDate && !req.details.startTime && (
                                     <p className="text-xs text-slate-500 mt-1">
-                                        {req.details.startDate} {req.details.endDate ? `to ${req.details.endDate}` : ''}
+                                        {formatDate(req.details.startDate)} {req.details.endDate ? `to ${formatDate(req.details.endDate)}` : ''}
                                     </p>
                                 )}
                                 {req.status === RequestStatus.APPROVED && (

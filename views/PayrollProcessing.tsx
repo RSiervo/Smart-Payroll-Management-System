@@ -25,6 +25,12 @@ export const PayrollProcessing: React.FC<PayrollProcessingProps> = ({ employees,
     const [timeLeft, setTimeLeft] = useState('');
     const [targetDateStr, setTargetDateStr] = useState('');
 
+    // Helper for MM-DD-YYYY Date format
+    const formatDate = (dateStr: string) => {
+        const d = new Date(dateStr);
+        return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+    };
+
     // Countdown Timer Logic
     useEffect(() => {
         const calculateNextRelease = () => {
@@ -46,7 +52,7 @@ export const PayrollProcessing: React.FC<PayrollProcessingProps> = ({ employees,
                 target = new Date(currentYear, currentMonth + 1, 14, 0, 0, 0);
             }
 
-            setTargetDateStr(target.toDateString());
+            setTargetDateStr(formatDate(target.toISOString())); // Use format for display
 
             const diff = target.getTime() - now.getTime();
             
@@ -149,7 +155,7 @@ export const PayrollProcessing: React.FC<PayrollProcessingProps> = ({ employees,
             id: `NOTIF-${Date.now()}-${rec.employeeId}`,
             userId: rec.employeeId,
             title: 'Payslip Available',
-            message: `Your payslip for the period ${rec.payPeriodStart} to ${rec.payPeriodEnd} has been generated. Net Pay: ₱${rec.netPay.toLocaleString()}`,
+            message: `Your payslip for the period ${formatDate(rec.payPeriodStart)} to ${formatDate(rec.payPeriodEnd)} has been generated. Net Pay: ₱${rec.netPay.toLocaleString()}`,
             type: 'success',
             isRead: false,
             timestamp: new Date()

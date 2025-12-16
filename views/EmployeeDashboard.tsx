@@ -1,21 +1,24 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Clock, Calendar, AlertCircle, Coffee, ArrowRight, Play, Square, 
-  Briefcase, FileText, Banknote, HelpCircle, Activity, TrendingUp, Sun, Moon, CheckCircle
+  Briefcase, FileText, Banknote, HelpCircle, Activity, TrendingUp, Sun, Moon, CheckCircle, Gift, Award, Megaphone
 } from 'lucide-react';
-import { Employee, AttendanceLog } from '../types';
+import { Employee, AttendanceLog, Announcement } from '../types';
 
 interface EmployeeDashboardProps {
   employee: Employee;
+  allEmployees: Employee[];
   todayLog?: AttendanceLog;
   logs?: AttendanceLog[];
   onClockIn: () => void;
   onClockOut: () => void;
   onNavigate?: (view: string) => void;
+  announcements?: Announcement[];
 }
 
 export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ 
-  employee, todayLog, logs = [], onClockIn, onClockOut, onNavigate 
+  employee, allEmployees, todayLog, logs = [], onClockIn, onClockOut, onNavigate, announcements = []
 }) => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [duration, setDuration] = useState('00:00:00');
@@ -75,6 +78,12 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
       return `${hour12}:${m} ${ampm}`;
   };
 
+  // Helper for MM-DD-YYYY Date format
+  const formatDate = (dateStr: string | Date) => {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+  };
+
   // Mock Estimate Earnings (Daily Rate / 8 * hours worked today)
   const hourlyRate = (employee.baseSalary / 261) / 8;
   const [workedHours, workedMinutes] = duration.split(':').map(Number);
@@ -86,17 +95,43 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 4);
 
-  const QuickAction = ({ icon: Icon, label, onClick, color }: any) => (
-      <button 
-        onClick={onClick}
-        className={`flex flex-col items-center justify-center p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md transition-all group ${color}`}
-      >
-          <div className="p-2 rounded-full bg-slate-50 dark:bg-slate-700 group-hover:scale-110 transition-transform">
-              <Icon size={20} />
-          </div>
-          <span className="text-[10px] font-bold mt-2 text-slate-600 dark:text-slate-300">{label}</span>
-      </button>
-  );
+  // Events & Announcements Logic
+  const upcomingEvents = useMemo(() => {
+      const today = new Date();
+      const currentMonth = today.getMonth() + 1;
+      const currentDay = today.getDate();
+      
+      const events = allEmployees
+        .filter(emp => {
+            const birthMonth = parseInt(emp.birthDate.split('-')[1]);
+            const joinMonth = parseInt(emp.joinDate.split('-')[1]);
+            return (birthMonth === currentMonth || joinMonth === currentMonth) && emp.status === 'Active';
+        })
+        .map(emp => {
+            const birthMonth = parseInt(emp.birthDate.split('-')[1]);
+            const isBirthday = birthMonth === currentMonth;
+            const dateStr = isBirthday ? emp.birthDate : emp.joinDate;
+            const day = parseInt(dateStr.split('-')[2]);
+            
+            // Calculate years for anniversary
+            const joinYear = parseInt(emp.joinDate.split('-')[0]);
+            const years = today.getFullYear() - joinYear;
+
+            return {
+                id: emp.id,
+                name: `${emp.firstName} ${emp.lastName}`,
+                type: isBirthday ? 'Birthday' : 'Work Anniversary',
+                date: dateStr,
+                day: day,
+                years: years,
+                isToday: day === currentDay
+            };
+        })
+        .sort((a, b) => a.day - b.day)
+        .slice(0, 3); // Limit to 3 events
+
+      return events;
+  }, [allEmployees]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -117,7 +152,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                     {greeting}, {employee.firstName}
                 </h1>
                 <p className="text-slate-400 max-w-md">
-                    You have <span className="text-white font-bold">12.5 leave credits</span> available. Your next payout is scheduled for <span className="text-white font-bold">Oct 30</span>.
+                    You have <span className="text-white font-bold">12.5 leave credits</span> available. Your next payout is scheduled for <span className="text-white font-bold">10-30-2023</span>.
                 </p>
                 
                 <div className="flex gap-4 mt-6">
@@ -130,7 +165,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                     <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-lg border border-white/10 hidden sm:block">
                         <p className="text-xs text-slate-400 uppercase">Today's Date</p>
                         <p className="text-lg text-white font-medium">
-                            {currentTime.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                            {formatDate(currentTime)}
                         </p>
                     </div>
                 </div>
@@ -281,7 +316,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                                 <div className="flex-1 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-700 group-hover:border-emerald-200 dark:group-hover:border-emerald-900/50 transition-colors">
                                     <div className="flex justify-between items-start">
                                         <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                                            {new Date(log.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric'})}
+                                            {formatDate(log.date)}
                                         </p>
                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
                                             log.status === 'Present' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
@@ -303,30 +338,56 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
          {/* Side Widget Column */}
          <div className="space-y-6">
-            {/* Announcement Card */}
+            {/* Announcement & Events Card */}
             <div className="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-2xl p-6 text-white shadow-md relative overflow-hidden group">
                 <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <AlertCircle size={80} />
+                    <Megaphone size={80} />
                 </div>
                 <div className="relative z-10">
                     <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-                        <AlertCircle size={20} className="text-indigo-200" /> Announcements
+                        <Megaphone size={20} className="text-indigo-200" /> Announcements
                     </h3>
                     <div className="space-y-3">
-                        <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm border border-white/5 hover:bg-white/15 transition cursor-pointer">
-                            <div className="flex justify-between items-start mb-1">
-                                <span className="text-[10px] font-bold bg-indigo-500/50 px-2 py-0.5 rounded text-indigo-100">HR DEPT</span>
-                                <span className="text-[10px] text-indigo-200">OCT 24</span>
+                        {/* Company Announcements */}
+                        {announcements.length > 0 ? announcements.map((ann, idx) => (
+                            <div key={idx} className="bg-white/10 p-3 rounded-xl backdrop-blur-sm border border-white/5 hover:bg-white/15 transition cursor-pointer">
+                                <div className="flex justify-between items-start mb-1">
+                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                                        ann.type === 'Urgent' ? 'bg-red-500/50 text-white' : 
+                                        ann.type === 'HR' ? 'bg-indigo-500/50 text-indigo-100' : 
+                                        'bg-slate-500/50 text-slate-200'
+                                    }`}>{ann.type.toUpperCase()}</span>
+                                    <span className="text-[10px] text-indigo-200">{formatDate(ann.date)}</span>
+                                </div>
+                                <p className="text-sm font-bold leading-tight">{ann.title}</p>
+                                <p className="text-xs text-slate-300 mt-1 line-clamp-2">{ann.content}</p>
                             </div>
-                            <p className="text-sm font-medium leading-tight">Enrollment for 2024 HMO benefits ends on Friday.</p>
-                        </div>
-                        <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm border border-white/5 hover:bg-white/15 transition cursor-pointer">
-                            <div className="flex justify-between items-start mb-1">
-                                <span className="text-[10px] font-bold bg-amber-500/50 px-2 py-0.5 rounded text-amber-100">SYSTEM</span>
-                                <span className="text-[10px] text-indigo-200">OCT 20</span>
+                        )) : (
+                            <div className="text-center py-2 text-xs text-indigo-200">No new announcements.</div>
+                        )}
+
+                        {/* Dynamic Events */}
+                        {upcomingEvents.map((event, idx) => (
+                            <div key={idx} className="bg-white/10 p-3 rounded-xl backdrop-blur-sm border border-white/5 hover:bg-white/15 transition cursor-pointer flex items-center gap-3">
+                                <div className={`p-2 rounded-full shrink-0 ${event.type === 'Birthday' ? 'bg-pink-500/20 text-pink-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                                    {event.type === 'Birthday' ? <Gift size={16} /> : <Award size={16} />}
+                                </div>
+                                <div className="flex-1">
+                                    <div className="flex justify-between items-center mb-0.5">
+                                        <p className="text-[10px] font-bold uppercase text-slate-300 tracking-wider">
+                                            {event.type}
+                                        </p>
+                                        <span className={`text-[10px] px-1.5 py-0.5 rounded ${event.isToday ? 'bg-emerald-500/80 text-white font-bold' : 'text-slate-400'}`}>
+                                            {event.isToday ? 'TODAY' : `OCT ${event.day}`}
+                                        </span>
+                                    </div>
+                                    <p className="text-sm font-medium leading-tight text-white">{event.name}</p>
+                                    {event.type === 'Work Anniversary' && (
+                                        <p className="text-[10px] text-indigo-200 mt-0.5">{event.years} Year{event.years > 1 ? 's' : ''} with us</p>
+                                    )}
+                                </div>
                             </div>
-                            <p className="text-sm font-medium leading-tight">System maintenance scheduled for Saturday 10PM - 12AM.</p>
-                        </div>
+                        ))}
                     </div>
                 </div>
             </div>

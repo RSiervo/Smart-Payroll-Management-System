@@ -25,6 +25,12 @@ export const TimeAttendance: React.FC<TimeAttendanceProps> = ({ logs, employees 
     return `${hour12}:${m} ${ampm}`;
   };
 
+  // Helper for MM-DD-YYYY Date format
+  const formatDate = (dateStr: string) => {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+  };
+
   // Merge logs with employee data
   const combinedLogs = logs.map(log => {
     const emp = employees.find(e => e.id === log.employeeId);
@@ -112,7 +118,7 @@ export const TimeAttendance: React.FC<TimeAttendanceProps> = ({ logs, employees 
                       <p className="text-xs text-slate-500 dark:text-slate-400">{log.department}</p>
                     </td>
                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
-                      {log.date}
+                      {formatDate(log.date)}
                     </td>
                     <td className="px-6 py-4 font-bold text-emerald-600 dark:text-emerald-400">
                       {formatTime(log.timeIn)}

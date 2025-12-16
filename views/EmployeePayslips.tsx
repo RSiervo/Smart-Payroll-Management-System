@@ -31,6 +31,12 @@ export const EmployeePayslips: React.FC<EmployeePayslipsProps> = ({ payrollHisto
         }, 1500);
     };
 
+    // Helper for MM-DD-YYYY Date format
+    const formatDate = (dateStr: string) => {
+        const d = new Date(dateStr);
+        return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+    };
+
     const formatCurrency = (amount: number) => `₱${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     // Custom Logo for Payslip
@@ -130,8 +136,8 @@ export const EmployeePayslips: React.FC<EmployeePayslipsProps> = ({ payrollHisto
                                                     <Calendar size={16} />
                                                 </div>
                                                 <div>
-                                                    <p className="font-medium text-slate-800 dark:text-white">{pay.payPeriodEnd}</p>
-                                                    <p className="text-xs text-slate-500 dark:text-slate-400">{pay.payPeriodStart} - {pay.payPeriodEnd}</p>
+                                                    <p className="font-medium text-slate-800 dark:text-white">{formatDate(pay.payPeriodEnd)}</p>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">{formatDate(pay.payPeriodStart)} - {formatDate(pay.payPeriodEnd)}</p>
                                                 </div>
                                             </div>
                                         </td>
@@ -223,8 +229,8 @@ export const EmployeePayslips: React.FC<EmployeePayslipsProps> = ({ payrollHisto
                                 </div>
                                 <div className="text-right">
                                     <h2 className="text-xl font-bold text-slate-800 dark:text-white print:text-black">PAYSLIP</h2>
-                                    <p className="text-sm text-slate-600 dark:text-slate-300 print:text-gray-800 font-medium mt-1">Period: {selectedPayslip.payPeriodStart} - {selectedPayslip.payPeriodEnd}</p>
-                                    <p className="text-xs text-slate-400 dark:text-slate-500 print:text-gray-500 mt-1">Generated: {selectedPayslip.generatedDate}</p>
+                                    <p className="text-sm text-slate-600 dark:text-slate-300 print:text-gray-800 font-medium mt-1">Period: {formatDate(selectedPayslip.payPeriodStart)} - {formatDate(selectedPayslip.payPeriodEnd)}</p>
+                                    <p className="text-xs text-slate-400 dark:text-slate-500 print:text-gray-500 mt-1">Generated: {formatDate(selectedPayslip.generatedDate)}</p>
                                 </div>
                             </div>
 
@@ -256,7 +262,7 @@ export const EmployeePayslips: React.FC<EmployeePayslipsProps> = ({ payrollHisto
                                     <div className="space-y-1 text-sm">
                                         <div className="flex justify-between">
                                             <span className="text-slate-500 dark:text-slate-400">Pay Date:</span>
-                                            <span className="font-bold text-slate-800 dark:text-white">{selectedPayslip.payPeriodEnd}</span>
+                                            <span className="font-bold text-slate-800 dark:text-white">{formatDate(selectedPayslip.payPeriodEnd)}</span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-slate-500 dark:text-slate-400">Status:</span>

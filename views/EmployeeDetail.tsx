@@ -24,6 +24,12 @@ export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
 
+  // Helper for MM-DD-YYYY Date format
+  const formatDate = (dateStr: string) => {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+  };
+
   // Find approver name if id exists
   const approver = employee.approverId ? MOCK_EMPLOYEES.find(e => e.id === employee.approverId) : null;
   const approverName = approver ? `${approver.firstName} ${approver.lastName}` : 'Not Assigned';
@@ -143,7 +149,7 @@ export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack
             </div>
             <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-100 dark:border-slate-600">
               <Calendar size={16} className="text-emerald-500" />
-              Joined: {employee.joinDate}
+              Joined: {formatDate(employee.joinDate)}
             </div>
             {employee.location && (
                 <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-100 dark:border-slate-600 text-emerald-600 dark:text-emerald-400 font-medium">

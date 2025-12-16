@@ -52,6 +52,13 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ employee
 
   const [formData, setFormData] = useState<Partial<Employee>>(initialFormState);
 
+  // Helper for MM-DD-YYYY Date format
+  const formatDate = (dateStr: string) => {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+  };
+
   // Filter Logic
   const filteredEmployees = useMemo(() => {
     return employees.filter(emp => {

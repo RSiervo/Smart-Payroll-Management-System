@@ -161,4 +161,14 @@ export interface ApplicationRequest {
   };
   status: RequestStatus;
   adminComment?: string;
+  approvedBy?: string;
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  content: string;
+  date: string;
+  type: 'General' | 'Urgent' | 'Event' | 'HR';
+  postedBy: string;
 }

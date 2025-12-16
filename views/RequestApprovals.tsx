@@ -22,13 +22,30 @@ export const RequestApprovals: React.FC<RequestApprovalsProps> = ({ requests, on
   const pendingRequests = requests.filter(r => r.status === RequestStatus.PENDING);
   const historyRequests = requests.filter(r => r.status !== RequestStatus.PENDING);
 
+  // Helper for 12-hour format display
+  const formatTime = (timeStr: string | undefined) => {
+      if (!timeStr) return '';
+      const [h, m] = timeStr.split(':');
+      const hour = parseInt(h, 10);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const hour12 = hour % 12 || 12;
+      return `${hour12}:${m} ${ampm}`;
+  };
+
+  // Helper for MM-DD-YYYY Date format
+  const formatDate = (dateStr: string | undefined) => {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+  };
+
   // Helper to format details for table view
   const getRequestDetails = (req: ApplicationRequest) => {
       if (req.type === RequestType.OVERTIME) {
           return (
               <div className="text-xs">
-                  <p><span className="font-semibold">Date:</span> {req.details.startDate}</p>
-                  <p><span className="font-semibold">Time:</span> {req.details.startTime} - {req.details.endTime} ({req.details.hours} hrs)</p>
+                  <p><span className="font-semibold">Date:</span> {formatDate(req.details.startDate)}</p>
+                  <p><span className="font-semibold">Time:</span> {formatTime(req.details.startTime)} - {formatTime(req.details.endTime)} ({req.details.hours} hrs)</p>
                   <p className="text-emerald-600 dark:text-emerald-400 font-medium">{req.details.overtimeType}</p>
               </div>
           );
@@ -36,7 +53,7 @@ export const RequestApprovals: React.FC<RequestApprovalsProps> = ({ requests, on
       return (
           <div className="text-xs">
              {req.details.leaveType && <p className="font-semibold text-emerald-600 dark:text-emerald-400">{req.details.leaveType}</p>}
-             {req.details.startDate && <p>{req.details.startDate} {req.details.endDate ? `to ${req.details.endDate}` : ''}</p>}
+             {req.details.startDate && <p>{formatDate(req.details.startDate)} {req.details.endDate ? `to ${formatDate(req.details.endDate)}` : ''}</p>}
              {req.details.destination && <p>Loc: {req.details.destination}</p>}
              {req.details.purpose && <p>Purpose: {req.details.purpose}</p>}
              {req.details.reason && <p className="italic text-slate-500 mt-1 truncate max-w-[200px]">"{req.details.reason}"</p>}
@@ -137,7 +154,7 @@ export const RequestApprovals: React.FC<RequestApprovalsProps> = ({ requests, on
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
-                                        {req.dateFiled}
+                                        {formatDate(req.dateFiled)}
                                     </td>
                                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
                                         {getRequestDetails(req)}
@@ -199,7 +216,7 @@ export const RequestApprovals: React.FC<RequestApprovalsProps> = ({ requests, on
                                 <tr key={req.id} className="hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors opacity-90">
                                     <td className="px-6 py-4 font-medium text-slate-800 dark:text-white">{req.employeeName}</td>
                                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300">{req.type}</td>
-                                    <td className="px-6 py-4 text-slate-500 dark:text-slate-400">{req.dateFiled}</td>
+                                    <td className="px-6 py-4 text-slate-500 dark:text-slate-400">{formatDate(req.dateFiled)}</td>
                                     <td className="px-6 py-4 text-slate-500 dark:text-slate-400">
                                         {getRequestDetails(req)}
                                     </td>

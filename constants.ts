@@ -1,5 +1,5 @@
 
-import { Employee, Role, AttendanceLog, PayrollRecord, AnomalyReport, ApplicationRequest, RequestType, RequestStatus, LeaveType } from './types';
+import { Employee, Role, AttendanceLog, PayrollRecord, AnomalyReport, ApplicationRequest, RequestType, RequestStatus, LeaveType, Announcement } from './types';
 
 // Helper to ensure we always have a celebrant for the demo
 const today = new Date();
@@ -187,4 +187,23 @@ export const MOCK_LEAVE_CREDITS = [
   { type: LeaveType.BEREAVEMENT, total: 3, used: 0, pending: 0 },
   { type: LeaveType.SOLO_PARENT, total: 7, used: 0, pending: 0 },
   { type: LeaveType.MAGNA_CARTA, total: 60, used: 0, pending: 0 },
+];
+
+export const MOCK_ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: 'ANN001',
+    title: 'HMO Enrollment Deadline',
+    content: 'Please submit your HMO dependent enrollment forms by Friday, October 27. Late submissions will not be processed until the next cycle.',
+    date: '2023-10-24',
+    type: 'HR',
+    postedBy: 'Sarah Connor'
+  },
+  {
+    id: 'ANN002',
+    title: 'System Maintenance',
+    content: 'The Payroll Portal will undergo scheduled maintenance this Saturday from 10:00 PM to 12:00 AM.',
+    date: '2023-10-25',
+    type: 'General',
+    postedBy: 'IT Department'
+  }
 ];

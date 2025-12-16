@@ -1,14 +1,14 @@
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend, PieChart, Pie, Cell
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar
 } from 'recharts';
 import { 
   Users, DollarSign, AlertCircle, Clock, Calendar, TrendingUp, 
-  ChevronRight, CheckCircle, XCircle, Plus, FileText, Briefcase, Gift
+  ChevronRight, CheckCircle, XCircle, Plus, FileText, Briefcase, Gift, Megaphone, Trash2, X
 } from 'lucide-react';
 import { MOCK_REQUESTS, MOCK_EMPLOYEES } from '../constants';
-import { RequestStatus } from '../types';
+import { RequestStatus, Announcement, Employee } from '../types';
 
 const salaryData = [
   { name: 'Jan', amount: 180000 },
@@ -28,7 +28,30 @@ const deptData = [
   { name: 'Ops', employees: 42, payroll: 70000 },
 ];
 
-export const AdminDashboard: React.FC = () => {
+interface AdminDashboardProps {
+    announcements?: Announcement[];
+    onAddAnnouncement?: (announcement: Announcement) => void;
+    onDeleteAnnouncement?: (id: string) => void;
+    currentUser?: Employee;
+}
+
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ 
+    announcements = [], 
+    onAddAnnouncement, 
+    onDeleteAnnouncement,
+    currentUser
+}) => {
+  const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newContent, setNewContent] = useState('');
+  const [newType, setNewType] = useState<'General' | 'Urgent' | 'Event' | 'HR'>('General');
+
+  // Helper for MM-DD-YYYY Date format
+  const formatDate = (dateStr: string | Date) => {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+  };
+
   // Derived State
   const pendingRequests = useMemo(() => 
     MOCK_REQUESTS.filter(r => r.status === RequestStatus.PENDING).slice(0, 5), 
@@ -67,7 +90,25 @@ export const AdminDashboard: React.FC = () => {
     { label: 'Attendance Rate', value: '96.5%', subtext: 'Average this week', icon: Clock, color: 'bg-indigo-500', trend: '+2%' },
   ];
 
-  const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+
+  const handlePostAnnouncement = (e: React.FormEvent) => {
+      e.preventDefault();
+      if(onAddAnnouncement && currentUser) {
+          const newAnnouncement: Announcement = {
+              id: `ANN-${Date.now()}`,
+              title: newTitle,
+              content: newContent,
+              date: new Date().toISOString().split('T')[0],
+              type: newType,
+              postedBy: `${currentUser.firstName} ${currentUser.lastName}`
+          };
+          onAddAnnouncement(newAnnouncement);
+          setNewTitle('');
+          setNewContent('');
+          setNewType('General');
+      }
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -221,7 +262,7 @@ export const AdminDashboard: React.FC = () => {
                                             {req.details.reason || req.details.leaveType || req.details.purpose}
                                         </td>
                                         <td className="px-6 py-3 text-slate-500 text-xs">
-                                            {req.dateFiled}
+                                            {formatDate(req.dateFiled)}
                                         </td>
                                         <td className="px-6 py-3 text-right">
                                             <div className="flex items-center justify-end gap-2">
@@ -257,9 +298,12 @@ export const AdminDashboard: React.FC = () => {
                         <DollarSign size={20} className="mx-auto mb-2 text-slate-400 group-hover:text-emerald-500 transition-colors"/>
                         <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Run Payroll</span>
                     </button>
-                    <button className="p-3 bg-slate-50 dark:bg-slate-700 rounded-lg text-center hover:bg-emerald-50 dark:hover:bg-emerald-900/30 group transition">
-                        <FileText size={20} className="mx-auto mb-2 text-slate-400 group-hover:text-emerald-500 transition-colors"/>
-                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Reports</span>
+                    <button 
+                        onClick={() => setIsAnnouncementModalOpen(true)}
+                        className="p-3 bg-slate-50 dark:bg-slate-700 rounded-lg text-center hover:bg-emerald-50 dark:hover:bg-emerald-900/30 group transition"
+                    >
+                        <Megaphone size={20} className="mx-auto mb-2 text-slate-400 group-hover:text-emerald-500 transition-colors"/>
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Post Announcement</span>
                     </button>
                     <button className="p-3 bg-slate-50 dark:bg-slate-700 rounded-lg text-center hover:bg-emerald-50 dark:hover:bg-emerald-900/30 group transition">
                         <Clock size={20} className="mx-auto mb-2 text-slate-400 group-hover:text-emerald-500 transition-colors"/>
@@ -281,7 +325,7 @@ export const AdminDashboard: React.FC = () => {
                                 <p className="text-sm font-bold text-slate-800 dark:text-white">{event.name}</p>
                                 <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
                                     {event.type === 'Birthday' ? <Gift size={12} className="text-pink-500" /> : <Briefcase size={12} className="text-blue-500" />}
-                                    {event.type} &bull; {new Date(event.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                    {event.type} &bull; {formatDate(event.date).substring(0, 5)}
                                 </p>
                             </div>
                         </div>
@@ -311,6 +355,98 @@ export const AdminDashboard: React.FC = () => {
 
         </div>
       </div>
+
+      {/* Announcement Management Modal */}
+      {isAnnouncementModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+              <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col transition-colors animate-in fade-in zoom-in-95 duration-200">
+                  <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                      <h3 className="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                          <Megaphone size={20} className="text-emerald-500" /> Manage Announcements
+                      </h3>
+                      <button 
+                          onClick={() => setIsAnnouncementModalOpen(false)}
+                          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full"
+                      >
+                          <X size={20} />
+                      </button>
+                  </div>
+                  
+                  <div className="p-6 overflow-y-auto space-y-6">
+                      
+                      {/* Create New */}
+                      <form onSubmit={handlePostAnnouncement} className="bg-slate-50 dark:bg-slate-700/30 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                          <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-3">Post New Announcement</h4>
+                          <div className="space-y-3">
+                              <input 
+                                  type="text" 
+                                  placeholder="Title" 
+                                  required
+                                  value={newTitle}
+                                  onChange={e => setNewTitle(e.target.value)}
+                                  className="w-full p-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg dark:bg-slate-700 dark:text-white"
+                              />
+                              <textarea 
+                                  placeholder="Announcement content..." 
+                                  required
+                                  rows={3}
+                                  value={newContent}
+                                  onChange={e => setNewContent(e.target.value)}
+                                  className="w-full p-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg dark:bg-slate-700 dark:text-white"
+                              />
+                              <div className="flex gap-2">
+                                  <select 
+                                      value={newType}
+                                      onChange={e => setNewType(e.target.value as any)}
+                                      className="p-2 text-sm border border-slate-200 dark:border-slate-600 rounded-lg dark:bg-slate-700 dark:text-white"
+                                  >
+                                      <option value="General">General</option>
+                                      <option value="Urgent">Urgent</option>
+                                      <option value="Event">Event</option>
+                                      <option value="HR">HR</option>
+                                  </select>
+                                  <button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg transition">
+                                      Post
+                                  </button>
+                              </div>
+                          </div>
+                      </form>
+
+                      {/* List Existing */}
+                      <div>
+                          <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-3">Active Announcements</h4>
+                          {announcements.length === 0 ? (
+                              <p className="text-sm text-slate-400 italic">No active announcements.</p>
+                          ) : (
+                              <div className="space-y-3">
+                                  {announcements.map(ann => (
+                                      <div key={ann.id} className="flex justify-between items-start p-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-lg shadow-sm">
+                                          <div>
+                                              <p className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                                                  {ann.title}
+                                                  <span className={`text-[10px] px-1.5 py-0.5 rounded uppercase ${
+                                                      ann.type === 'Urgent' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'
+                                                  }`}>{ann.type}</span>
+                                              </p>
+                                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">{ann.content}</p>
+                                              <p className="text-[10px] text-slate-400 mt-1">{formatDate(ann.date)} by {ann.postedBy}</p>
+                                          </div>
+                                          <button 
+                                              onClick={() => onDeleteAnnouncement && onDeleteAnnouncement(ann.id)}
+                                              className="text-slate-400 hover:text-red-500 p-1"
+                                              title="Delete"
+                                          >
+                                              <Trash2 size={16} />
+                                          </button>
+                                      </div>
+                                  ))}
+                              </div>
+                          )}
+                      </div>
+                  </div>
+              </div>
+          </div>
+      )}
     </div>
   );
 };
